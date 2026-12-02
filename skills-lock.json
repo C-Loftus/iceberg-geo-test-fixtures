@@ -1,0 +1,29 @@
+{
+  "version": 2,
+  "skills": {
+    "git-backed-catalog": {
+      "source": "portolan-sdi/portolan-skills",
+      "commit": "5819a1841a9b363e6cc3be964ee7e8a63c62ac7b",
+      "sourceType": "github",
+      "skillPath": "skills/git-backed-catalog/SKILL.md",
+      "computedHash": "99e09e4ac3f5bdc7c5648ea76610fe60c94bfc620721751bd2b7d4a07685a6c0",
+      "installMode": "copy"
+    },
+    "portolan-bootstrap": {
+      "source": "portolan-sdi/portolan-skills",
+      "commit": "5819a1841a9b363e6cc3be964ee7e8a63c62ac7b",
+      "sourceType": "github",
+      "skillPath": "skills/portolan-bootstrap/SKILL.md",
+      "computedHash": "e596dc70b0d745f9b35447bd80d7aafc22c07cb3f0d744975f3be8372e449956",
+      "installMode": "copy"
+    },
+    "portolan-thumbnails": {
+      "source": "portolan-sdi/portolan-skills",
+      "commit": "5819a1841a9b363e6cc3be964ee7e8a63c62ac7b",
+      "sourceType": "github",
+      "skillPath": "skills/portolan-thumbnails/SKILL.md",
+      "computedHash": "7e191b851adb5c8e7801fe37e34d53b139bdfd7b80749287e1fd1735cf9a4548",
+      "installMode": "copy"
+    }
+  }
+}
