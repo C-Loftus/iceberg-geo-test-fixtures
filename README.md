@@ -35,7 +35,7 @@ For example, counting the rows of `snapshots_basic` in DuckDB:
 
 ```sql
 INSTALL iceberg; LOAD iceberg;
-SELECT count(*) FROM iceberg_scan('https://data.source.coop/c-loftus/iceberg-geo-test-fixtures/warehouse/fixtures/snapshots_basic/metadata/v4.metadata.json');
+SELECT * FROM iceberg_scan('https://data.source.coop/c-loftus/iceberg-geo-test-fixtures/warehouse/fixtures/snapshots_basic/metadata/v4.metadata.json') LIMIT 5;
 ```
 
 ## Regenerating
