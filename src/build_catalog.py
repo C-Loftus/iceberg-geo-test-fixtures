@@ -60,8 +60,7 @@ TABLES = {
     "geography": (
         "Native geography column (default CRS, spherical edges)",
         "US county polygons in a plain `geography` column: CRS omitted (OGC:CRS84) and the "
-        "default spherical edge-interpolation algorithm. DuckDB 1.5.x does not yet read the "
-        "geography type.",
+        "default spherical edge-interpolation algorithm.",
     ),
     "hilbert_unsorted": (
         "Control: 20,000 shuffled points in 8 files, no spatial order",
