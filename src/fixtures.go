@@ -32,7 +32,28 @@ func splits(total, n int) []int {
 	return b
 }
 
-// snapshots_basic: 3 append snapshots, schema never changes.
+// tag points a new tag ref at the table's current snapshot. iceberg-go has no
+// transaction helper for tags, so the set-snapshot-ref update is committed
+// straight to the catalog.
+func (g *gen) tag(tbl *table.Table, name string) (*table.Table, error) {
+	snap := tbl.CurrentSnapshot()
+	if snap == nil {
+		return nil, fmt.Errorf("tag %q: table has no current snapshot", name)
+	}
+	ident := tbl.Identifier()
+	reqs := []table.Requirement{
+		table.AssertTableUUID(tbl.Metadata().TableUUID()),
+		table.AssertRefSnapshotID(name, nil), // the tag must not exist yet
+	}
+	upd := []table.Update{table.NewSetSnapshotRefUpdate(name, snap.SnapshotID, table.TagRef, -1, -1, -1)}
+	if _, _, err := g.cat.CommitTable(g.ctx, ident, reqs, upd); err != nil {
+		return nil, fmt.Errorf("tag %q: %w", name, err)
+	}
+	return g.cat.LoadTable(g.ctx, ident)
+}
+
+// snapshots_basic: 3 append snapshots, schema never changes. The first two
+// are tagged so they can be read by name.
 func (g *gen) snapshotsBasic() error {
 	tbl, err := g.create("snapshots_basic", baseSchema(iceberg.GeometryType{}), nil)
 	if err != nil {
@@ -45,13 +66,19 @@ func (g *gen) snapshotsBasic() error {
 		if err != nil {
 			return err
 		}
+		if i < 2 {
+			if tbl, err = g.tag(tbl, fmt.Sprintf("batch-%d", i+1)); err != nil {
+				return err
+			}
+		}
 	}
 	return nil
 }
 
 // snapshots_schema_evolution: every snapshot is written under a different
 // schema (add column, rename, drop, widen), so reading old snapshots needs
-// per-snapshot schema resolution.
+// per-snapshot schema resolution. Each snapshot is tagged with the schema it
+// was written under, so reading a tag must use that snapshot's schema-id.
 func (g *gen) schemaEvolution() error {
 	tbl, err := g.create("snapshots_schema_evolution", baseSchema(iceberg.GeometryType{}), nil)
 	if err != nil {
@@ -60,8 +87,13 @@ func (g *gen) schemaEvolution() error {
 	s := g.src["hu08"]
 	b := splits(s.n, 4)
 	alias := map[string]string{"name": "feature_name", "description": "feature_description"}
+	tags := []string{"schema-original", "schema-added-columns", "schema-renamed-dropped-widened", "schema-added-bbox-height"}
 	step := func(i int) error {
 		tbl, err = appendRows(g.ctx, tbl, s, alias, b[i], b[i+1], iceberg.Properties{"fixture.batch": fmt.Sprint(i + 1)})
+		if err != nil {
+			return err
+		}
+		tbl, err = g.tag(tbl, tags[i])
 		return err
 	}
 	// snapshot 1: original schema.
@@ -162,13 +194,17 @@ func (g *gen) pointBatches(name string) error {
 	return nil
 }
 
-// Same data, then compacted with iceberg-go's Hilbert ordering.
+// Same data, then compacted with iceberg-go's Hilbert ordering. The last
+// unsorted snapshot is tagged pre-compaction for before/after comparison.
 func (g *gen) hilbertSorted() error {
 	if err := g.pointBatches("hilbert_sorted"); err != nil {
 		return err
 	}
 	tbl, err := g.cat.LoadTable(g.ctx, g.ident("hilbert_sorted"))
 	if err != nil {
+		return err
+	}
+	if tbl, err = g.tag(tbl, "pre-compaction"); err != nil {
 		return err
 	}
 	tasks, err := tbl.Scan().PlanFiles(g.ctx)

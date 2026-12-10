@@ -36,14 +36,17 @@ TABLES = {
     "snapshots_basic": (
         "Three append snapshots, no schema evolution",
         "20,000 dam points (seeded random sample) appended in three "
-        "commits. The schema never changes, so every snapshot reads identically.",
+        "commits. The schema never changes, so every snapshot reads identically. "
+        "The first two snapshots are tagged batch-1 and batch-2.",
     ),
     "snapshots_schema_evolution": (
         "Four snapshots, each written under a different schema",
         "HUC8 polygons appended in four commits with schema changes "
         "between them: add columns (bbox_width, size_rank), rename two columns, drop "
         "mainstem_id, widen size_rank int to long, add bbox_height. Reading an old snapshot "
-        "requires resolving that snapshot's own schema-id.",
+        "requires resolving that snapshot's own schema-id. Each snapshot is tagged with "
+        "the schema it was written under: schema-original, schema-added-columns, "
+        "schema-renamed-dropped-widened, schema-added-bbox-height.",
     ),
     "geometry_crs": (
         "Native geometry column with an explicit non-default CRS (EPSG:4269)",
@@ -75,7 +78,8 @@ TABLES = {
         "are ordered by the Hilbert index of each geometry's bbox center, so Parquet "
         "row-group bounding boxes are much tighter (mean ~600 vs ~2,950 square degrees). "
         "Hilbert order is not an Iceberg sort order, so no sort_order_id is recorded. "
-        "Earlier snapshots still reference the unsorted files for time travel.",
+        "Earlier snapshots still reference the unsorted files for time travel; the last "
+        "unsorted snapshot is tagged pre-compaction.",
     ),
 }
 

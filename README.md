@@ -20,12 +20,12 @@ They are described by a Portolan STAC catalog that uses the
 
 | Table | What it tests | Links |
 | --- | --- | --- |
-| `snapshots_basic` | Three append snapshots with no schema evolution | [Iceberg](https://data.source.coop/c-loftus/iceberg-geo-test-fixtures/warehouse/fixtures/snapshots_basic/metadata/v4.metadata.json) · [STAC](https://data.source.coop/c-loftus/iceberg-geo-test-fixtures/snapshots_basic/collection.json) |
-| `snapshots_schema_evolution` | Four snapshots, each under a different schema (add, rename, drop, widen `int` to `long`) | [Iceberg](https://data.source.coop/c-loftus/iceberg-geo-test-fixtures/warehouse/fixtures/snapshots_schema_evolution/metadata/v8.metadata.json) · [STAC](https://data.source.coop/c-loftus/iceberg-geo-test-fixtures/snapshots_schema_evolution/collection.json) |
+| `snapshots_basic` | Three append snapshots with no schema evolution; first two tagged `batch-1`, `batch-2` | [Iceberg](https://data.source.coop/c-loftus/iceberg-geo-test-fixtures/warehouse/fixtures/snapshots_basic/metadata/v6.metadata.json) · [STAC](https://data.source.coop/c-loftus/iceberg-geo-test-fixtures/snapshots_basic/collection.json) |
+| `snapshots_schema_evolution` | Four snapshots, each under a different schema (add, rename, drop, widen `int` to `long`), each tagged by schema (`schema-original`, …) | [Iceberg](https://data.source.coop/c-loftus/iceberg-geo-test-fixtures/warehouse/fixtures/snapshots_schema_evolution/metadata/v12.metadata.json) · [STAC](https://data.source.coop/c-loftus/iceberg-geo-test-fixtures/snapshots_schema_evolution/collection.json) |
 | `geometry_crs` | Native `geometry` column with an explicit CRS (`EPSG:4269`) | [Iceberg](https://data.source.coop/c-loftus/iceberg-geo-test-fixtures/warehouse/fixtures/geometry_crs/metadata/v2.metadata.json) · [STAC](https://data.source.coop/c-loftus/iceberg-geo-test-fixtures/geometry_crs/collection.json) |
 | `geometry_default_crs` | Native `geometry` column with the CRS omitted; clients must read it as `OGC:CRS84` | [Iceberg](https://data.source.coop/c-loftus/iceberg-geo-test-fixtures/warehouse/fixtures/geometry_default_crs/metadata/v2.metadata.json) · [STAC](https://data.source.coop/c-loftus/iceberg-geo-test-fixtures/geometry_default_crs/collection.json) |
 | `geography` | Native `geography` column (default CRS, spherical edges) | [Iceberg](https://data.source.coop/c-loftus/iceberg-geo-test-fixtures/warehouse/fixtures/geography/metadata/v2.metadata.json) · [STAC](https://data.source.coop/c-loftus/iceberg-geo-test-fixtures/geography/collection.json) |
-| `hilbert_sorted` | `geometry` data sorted with iceberg-go's Hilbert ordering | [Iceberg](https://data.source.coop/c-loftus/iceberg-geo-test-fixtures/warehouse/fixtures/hilbert_sorted/metadata/v10.metadata.json) · [STAC](https://data.source.coop/c-loftus/iceberg-geo-test-fixtures/hilbert_sorted/collection.json) |
+| `hilbert_sorted` | `geometry` data sorted with iceberg-go's Hilbert ordering; unsorted snapshot tagged `pre-compaction` | [Iceberg](https://data.source.coop/c-loftus/iceberg-geo-test-fixtures/warehouse/fixtures/hilbert_sorted/metadata/v11.metadata.json) · [STAC](https://data.source.coop/c-loftus/iceberg-geo-test-fixtures/hilbert_sorted/collection.json) |
 | `hilbert_unsorted` | Control for hilbert performance comparison: shuffled points in 8 files, no spatial order | [Iceberg](https://data.source.coop/c-loftus/iceberg-geo-test-fixtures/warehouse/fixtures/hilbert_unsorted/metadata/v9.metadata.json) · [STAC](https://data.source.coop/c-loftus/iceberg-geo-test-fixtures/hilbert_unsorted/collection.json) |
 
 **Iceberg** is the table's current metadata file: pass it to any Iceberg client that
@@ -35,7 +35,7 @@ For example, counting the rows of `snapshots_basic` in DuckDB:
 
 ```sql
 INSTALL iceberg; LOAD iceberg;
-SELECT * FROM iceberg_scan('https://data.source.coop/c-loftus/iceberg-geo-test-fixtures/warehouse/fixtures/snapshots_basic/metadata/v4.metadata.json') LIMIT 5;
+SELECT * FROM iceberg_scan('https://data.source.coop/c-loftus/iceberg-geo-test-fixtures/warehouse/fixtures/snapshots_basic/metadata/v6.metadata.json') LIMIT 5;
 ```
 
 ## Regenerating
@@ -47,5 +47,5 @@ for details.
 
 ```sh
 make generate   # deletes data/, then rebuilds tables, thumbnails and STAC catalog
-make upload     # data/ and this README -> source.coop
+make upload     # mirrors data/ and this README to source.coop, deleting anything else
 ```

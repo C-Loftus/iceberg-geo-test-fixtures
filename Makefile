@@ -8,7 +8,7 @@ SRC         ?= .cache/src
 SRC_URL     ?= https://storage.googleapis.com/harvest-geoconnex-us/summoned/structured
 SOURCES     := dams hu08 counties
 
-.PHONY: help generate sources tables catalog thumbnails upload upload-dry-run login setup-profile check-profile
+.PHONY: help generate sources tables catalog thumbnails upload upload-dry-run login setup-profile check-profile check-data
 
 # Rebuild everything from scratch: data/ is deleted and written again.
 generate: sources
@@ -56,14 +56,21 @@ check-profile:
 	  echo; echo "[profile $(AWS_PROFILE)]"; echo "credential_process = source-coop creds"; \
 	  echo "endpoint_url = https://data.source.coop"; exit 1; }
 
-upload-dry-run: check-profile
-	aws s3 sync data/ $(S3_URI) --profile $(AWS_PROFILE) --dryrun
+upload-dry-run: check-profile check-data
+	aws s3 sync data/ $(S3_URI) --profile $(AWS_PROFILE) --delete --exclude README.md --dryrun
 	aws s3 cp README.md $(S3_URI)README.md --profile $(AWS_PROFILE) --dryrun
 
-# Copies new and changed files only; nothing already on source.coop is deleted
-# (add --delete by hand if you want the bucket to mirror data/ exactly).
-upload: check-profile
-	@test -f data/catalog.json || { echo "data/catalog.json missing: run 'make generate catalog' first"; exit 1; }
-	aws s3 sync data/ $(S3_URI) --profile $(AWS_PROFILE)
+# Refuses to run unless data/ looks like a complete build, because the sync
+# below deletes everything in the bucket that is not in data/.
+check-data:
+	@test -f data/catalog.json || { echo "data/catalog.json missing: run 'make generate' first"; exit 1; }
+	@test -d data/warehouse/fixtures || { echo "data/warehouse/fixtures missing: run 'make generate' first"; exit 1; }
+
+# Mirrors data/ to the bucket: new and changed files are copied and anything in
+# the bucket that is not in data/ (old metadata versions, replaced data files)
+# is deleted, so the latest build is the only thing published. README.md is
+# excluded from the sync so it is not deleted, then copied separately.
+upload: check-profile check-data
+	aws s3 sync data/ $(S3_URI) --profile $(AWS_PROFILE) --delete --exclude README.md
 	aws s3 cp README.md $(S3_URI)README.md --profile $(AWS_PROFILE) --content-type text/markdown
 	@echo "Uploaded. Catalog: $(PUBLIC_URI)/catalog.json"
